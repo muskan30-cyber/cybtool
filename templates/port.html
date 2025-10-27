@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Port Scanner</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="port-page">
+
+  <header class="header">
+    <nav>
+      <a href="/home">Home</a>
+      <a href="/about">About</a>
+      <a href="/login">Login</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <h2>Port Scanner</h2>
+    <p>Scan an IP address to find open ports.</p>
+
+    <form id="portForm">
+      <input type="text" name="ip" id="ip" placeholder="Enter IP" required>
+      <button type="submit">Scan</button>
+    </form>
+
+    <div class="result-box" id="resultBox"></div>
+
+    <div id="portInfo" style="margin-top:20px; border-top:1px solid #ccc; padding-top:10px;">
+      <h3>What is Port Scanning?</h3>
+      <p>Port scanning identifies open ports and services running on a system. It helps detect vulnerabilities for security purposes.</p>
+      <ul>
+        <li><strong>TCP Scan:</strong> Checks connection to ports.</li>
+        <li><strong>UDP Scan:</strong> Sends packets to check response.</li>
+        <li><strong>Stealth Scan:</strong> Partial connections to avoid detection.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('portForm');
+    const resultBox = document.getElementById('resultBox');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ip = document.getElementById('ip').value;
+      const formData = new FormData();
+      formData.append('ip', ip);
+
+      const startResp = await fetch('/port_scan_start', { method: 'POST', body: formData });
+      const startData = await startResp.json();
+      if (startData.error) {
+        resultBox.innerHTML = `<p>Error: <span class="value">${startData.error}</span></p>`;
+        return;
+      }
+
+      const scan_id = startData.scan_id;
+      resultBox.innerHTML = `<p>Scanning IP: <span class="value">${ip}</span></p><p>Status: <span class="value">In Progress...</span></p>`;
+
+      const interval = setInterval(async () => {
+        const resResp = await fetch(`/port_scan_result?scan_id=${scan_id}`);
+        const data = await resResp.json();
+
+        let output = `<p>Scanning IP: <span class="value">${ip}</span></p>`;
+        output += `<p>Status: <span class="value">In Progress...</span></p>`;
+        output += `<p>Open Ports:</p><ul>`;
+        for (const port in data) {
+          output += `<li>Port <span class="value">${port}</span>: <span class="value">${data[port]}</span></li>`;
+        }
+        output += `</ul>`;
+        resultBox.innerHTML = output;
+
+        if (Object.keys(data).length >= 1005) {
+          clearInterval(interval);
+          resultBox.innerHTML += `<p>Status: <span class="value">Scan Complete</span></p>`;
+        }
+      }, 1000);
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cryptography Tool</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .result-box {
+      background-color: rgba(30, 41, 73, 0.85);
+      color: #f5f5dc; /* beige-ish */
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+      white-space: pre-wrap;
+      font-family: monospace;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    .result-header {
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #a0c4ff; /* soft blue accent */
+    }
+
+    #copyBtn {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      background-color: #a0c4ff;
+      color: #1e2949;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background-color 0.3s ease;
+    }
+
+    #copyBtn:hover {
+      background-color: #8bb0e0;
+    }
+  </style>
+</head>
+<body class="crypto-page">
+  <header class="header">
+    <nav>
+      <a href="/home">Home</a>
+      <a href="/about">About</a>
+      <a href="/login">Login</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <h2>Cryptography Tool</h2>
+    <p>Encrypt or decrypt text using DES, RC4, or Vigenère cipher.</p>
+
+    <form id="cryptoForm">
+      <input type="text" name="text" id="textInput" placeholder="Enter text" required>
+      <input type="text" name="key" id="keyInput" placeholder="Key (optional)">
+      <select name="algo" id="algoSelect" required>
+        <option value="DES">DES</option>
+        <option value="RC4">RC4</option>
+        <option value="Vigenere">Polyalphabetic/Vigenère</option>
+      </select>
+      <select name="action" id="actionSelect">
+        <option value="encrypt">Encrypt</option>
+        <option value="decrypt">Decrypt</option>
+      </select>
+      <button type="submit">Go</button>
+    </form>
+
+    <div id="resultBox" class="result-box">Your result will appear here.</div>
+    <button id="copyBtn">Copy Result</button>
+  </div>
+
+  <script>
+    const form = document.getElementById('cryptoForm');
+    const resultBox = document.getElementById('resultBox');
+    const copyBtn = document.getElementById('copyBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const text = document.getElementById('textInput').value;
+      const key = document.getElementById('keyInput').value;
+      const algo = document.getElementById('algoSelect').value;
+      const action = document.getElementById('actionSelect').value;
+
+      const formData = new FormData();
+      formData.append('text', text);
+      formData.append('key', key);
+      formData.append('algo', algo);
+      formData.append('action', action);
+
+      try {
+        const response = await fetch('/crypto_action', { method: 'POST', body: formData });
+        const data = await response.json();
+
+        if (data.error) {
+          resultBox.innerHTML = `<p class="result-header">⚠ Error:</p><pre>${data.error}</pre>`;
+        } else {
+          resultBox.innerHTML = `
+            <p class="result-header">Algorithm: ${algo}</p>
+            <p class="result-header">Action: ${action.charAt(0).toUpperCase() + action.slice(1)}</p>
+            <p class="result-header">Result:</p>
+            <pre>${data.result}</pre>
+          `;
+        }
+      } catch (err) {
+        resultBox.innerHTML = `<p class="result-header">⚠ Network/Error:</p><pre>${err}</pre>`;
+      }
+    });
+
+    copyBtn.addEventListener('click', () => {
+      const text = resultBox.querySelector('pre')?.innerText;
+      if (text) {
+        navigator.clipboard.writeText(text);
+        alert("Result copied to clipboard!");
+      } else {
+        alert("No result to copy!");
+      }
+    });
+  </script>
+</body>
+</html>
